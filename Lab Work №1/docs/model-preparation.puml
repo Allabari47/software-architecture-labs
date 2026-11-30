@@ -1,23 +1,81 @@
-@startuml
-left to right direction
-skinparam backgroundColor white
-skinparam shadowing false
-skinparam defaultFontName DejaVu Sans
-skinparam defaultFontSize 14
-skinparam packageStyle rectangle
-skinparam usecaseBackgroundColor #EEF4FA
-skinparam usecaseBorderColor #355570
-actor "Исследователь-разработчик\nSH-03" as R
-rectangle "Система: подготовка моделей и правил" {
- usecase "UC-15 [FR-15]\nПодготовить набор данных" as C15
- usecase "UC-16 [FR-16]\nОбучить модели" as C16
- usecase "UC-17 [FR-17]\nОценить модель на test" as C17
- usecase "UC-18 [FR-18]\nСохранить версию модели" as C18
- usecase "UC-19 [FR-19]\nНастроить версию правил" as C19
+@startdot
+digraph ModelPreparation {
+  graph [layout=neato, inputscale=72, splines=line, overlap=true, outputorder=edgesfirst,
+         bgcolor="white", pad=0.18, fontname="DejaVu Sans", dpi=120]
+  node [pin=true, fontname="DejaVu Sans", fontcolor="#17324A", fontsize=14]
+  edge [fontname="DejaVu Sans", fontsize=12, color="#526A7E", fontcolor="#324C62", arrowsize=0.85, penwidth=1.25]
+
+  // Позиции заданы в пунктах. X растёт вправо, Y в вызовах ниже растёт вниз.
+  !procedure $dotPoint($k,$x,$y)
+    $k [pos="$x,-$y!", shape=point, width=0, height=0, label="", style=invis]
+  !endprocedure
+
+  // Равные интервалы между портами распределяют связи по высоте фигурки и подписи.
+  !procedure $portRow($n)
+    <TR><TD PORT="w$n" WIDTH="2" HEIGHT="20"></TD><TD PORT="e$n" WIDTH="2" HEIGHT="20"></TD></TR>
+  !endprocedure
+
+  !procedure $actor($id,$x,$y,$width,$alignment,$title,$lastLine,$size,$shade,$innerHeight,$iconOffset)
+    $id [pos="$x,-$y!", shape=plain, label=<
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0">
+        <TR><TD PORT="w1" WIDTH="2" HEIGHT="20"></TD>
+          <TD ROWSPAN="5" WIDTH="$width" ALIGN="CENTER" VALIGN="MIDDLE">
+            <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0" FIXEDSIZE="TRUE" WIDTH="$width" HEIGHT="$innerHeight">
+              <TR><TD HEIGHT="46"></TD></TR>
+              <TR><TD HEIGHT="2"></TD></TR>
+              <TR><TD WIDTH="$width" ALIGN="$alignment">$title</TD></TR>
+              <TR><TD ALIGN="$alignment"><FONT POINT-SIZE="$size" COLOR="$shade">$lastLine</FONT></TD></TR>
+            </TABLE>
+          </TD><TD PORT="e1" WIDTH="2" HEIGHT="20"></TD></TR>
+        $portRow(2)
+        $portRow(3)
+        $portRow(4)
+        $portRow(5)
+      </TABLE>>]
+    // Фигурка рисуется в верхней строке того же блока.
+    !$top = $y - $innerHeight / 2
+    !$iconX = $x + $iconOffset
+    !$headY = $top + 7
+    !$neckY = $top + 14
+    !$handY = $top + 21
+    !$hipY = $top + 31
+    !$footY = $top + 45
+    $id##Head [pos="$iconX,-$headY!", shape=circle, fixedsize=true, width=0.195, height=0.195, label="", color="#31516B", penwidth=1.2]
+    $dotPoint($id+"Neck",$iconX,$neckY)
+    $dotPoint($id+"Hip",$iconX,$hipY)
+    $dotPoint($id+"LHand",$iconX-14,$handY)
+    $dotPoint($id+"RHand",$iconX+14,$handY)
+    $dotPoint($id+"LFoot",$iconX-11,$footY)
+    $dotPoint($id+"RFoot",$iconX+11,$footY)
+    $id##Neck -> $id##Hip [dir=none, color="#31516B"]
+    $id##LHand -> $id##RHand [dir=none, color="#31516B"]
+    $id##Hip -> $id##LFoot [dir=none, color="#31516B"]
+    $id##Hip -> $id##RFoot [dir=none, color="#31516B"]
+  !endprocedure
+
+  !procedure $usecase($n,$x,$y,$action,$fill)
+    C##$n [pos="$x,-$y!", shape=ellipse, fixedsize=true, width=3.55, height=0.87,
+      style=filled, fillcolor="$fill", color="#55738D", penwidth=1.1,
+      label="UC-$n [FR-$n]\n$action"]
+  !endprocedure
+
+  $actor(R,143,244,127,"CENTER","Исследователь-<BR/>разработчик","SH-03",11,"#4D6477",96,0)
+
+  Frame [pos="507,-239!", width=6.3, height=6.45, fixedsize=true, shape=box,
+         label="", color="#6B8397", penwidth=1.15]
+  FrameTitle [pos="507,-31!", shape=plain, fontsize=17,
+              label=<<B>Подсистема подготовки моделей и правил</B>>]
+
+  $usecase("15",507,78,"Подготовить набор данных","#F6F9FC")
+  $usecase("16",507,160,"Обучить модели","#F6F9FC")
+  $usecase("17",507,244,"Оценить модель на test","#F6F9FC")
+  $usecase("18",507,328,"Опубликовать выпуск моделей","#F6F9FC")
+  $usecase("19",507,412,"Опубликовать версию правил","#F6F9FC")
+
+  R:e1:e -> C15:w [dir=none]
+  R:e2:e -> C16:w [dir=none]
+  R:e3:e -> C17:w [dir=none]
+  R:e4:e -> C18:w [dir=none]
+  R:e5:e -> C19:w [dir=none]
 }
-R -- C15
-R -- C16
-R -- C17
-R -- C18
-R -- C19
-@enduml
+@enddot
