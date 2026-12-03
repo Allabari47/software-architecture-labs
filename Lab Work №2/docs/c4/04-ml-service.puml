@@ -1,19 +1,27 @@
 @startuml
+' Экспорт PNG с точным размещением связей и подписей: python render_c4.py plantuml.jar
 !include <C4/C4_Component>
 UpdateRelStyle("#334155", "#58697C")
 skinparam dpi 132
 skinparam nodesep 35
 skinparam ranksep 40
+' Единая ширина карточек контейнеров и компонентов.
+skinparam minClassWidth 220
+skinparam wrapWidth 220
 title ML-сервис • Компоненты (C4 L3)
-Container(backend, "Бэкенд", "API / FastAPI")
-ContainerDb(archive, "Архив моделей и данных", "Docker volume")
+Container(backend, "Бэкенд", "API / FastAPI", "Сессии, очередь задач\nи рекомендации")
+' Прозрачный отступ уравнивает полную высоту цилиндра и прямоугольных карточек.
+sprite $storageGap [1x1/4] {
+0
+}
+ContainerDb(archive, "Архив моделей и данных", "Docker volume", "Наборы, веса и протоколы\n<$storageGap*14.1>")
 Container_Boundary(ml, "ML-сервис • FastAPI / PyTorch") {
   Component(api, "Контроллер прогноза", "FastAPI", "Контракт прогноза\nFR-05–08, 11")
   Component(service, "Сервис прогноза", "Python", "Расчёт и применимость\nFR-05–08, 11")
   Component(loader, "Загрузчик моделей", "Python / PyTorch", "Модели и паспорта выпуска\nFR-18")
-  Component(detector, "Детектор элементов", "PyTorch", "Рамки и ID • FR-05")
-  Component(attention, "Модель внимания", "PyTorch", "Карта внимания • FR-06")
-  Component(actions, "Модель аффордансов", "PyTorch", "Оценки действий • FR-08")
+  Component(detector, "Детектор элементов", "PyTorch", "Рамки и ID\nFR-05")
+  Component(attention, "Модель внимания", "PyTorch", "Карта внимания\nFR-06")
+  Component(actions, "Модель аффордансов", "PyTorch", "Оценки действий\nFR-08")
   Component(result, "Сборщик результата", "Python / NumPy", "Нормировка и сумма в рамке\nFR-07")
 }
 Rel_R(backend, api, "Вызывает прогноз", "HTTP/REST")

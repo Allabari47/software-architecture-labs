@@ -69,9 +69,9 @@ digraph UC {
     $id##Head [pos="$iconX,-$headY!", shape=circle, fixedsize=true, width=0.195, height=0.195, label="", color="#31516B", penwidth=1.2]
     $dotPoint($id+"Neck",$iconX,$neckY)
     $dotPoint($id+"Hip",$iconX,$hipY)
-    $dotPoint($id+"LHand",$iconX-14,$handY)
+    $dotPoint($id+"LHand",$iconX - 14,$handY)
     $dotPoint($id+"RHand",$iconX+14,$handY)
-    $dotPoint($id+"LFoot",$iconX-11,$footY)
+    $dotPoint($id+"LFoot",$iconX - 11,$footY)
     $dotPoint($id+"RFoot",$iconX+11,$footY)
     $id##Neck -> $id##Hip [dir=none, color="#31516B"]
     $id##LHand -> $id##RHand [dir=none, color="#31516B"]
@@ -113,13 +113,13 @@ digraph UC {
   $usecase("20",647,655,"Подтвердить привязку\nописания к рамке","#DCECF8")
 
   // Справа — включённые действия и условное сопоставление.
-  $usecase("04",1250,88,"Проверить файл","#F6F9FC")
-  $usecase("05",1250,168,"Выделить элементы","#F6F9FC")
-  $usecase("06",1250,248,"Построить карту внимания","#F6F9FC")
-  $usecase("07",1250,328,"Оценить внимание\nпо элементам","#F6F9FC")
-  $usecase("08",1250,408,"Оценить аффордансы","#F6F9FC")
-  $usecase("09",1250,654,"Выявить потенциальные\nпроблемы","#F6F9FC")
-  $usecase("10",1250,495,"Сформировать рекомендации","#F6F9FC")
+  $usecase("04",1250,85,"Проверить файл","#F6F9FC")
+  $usecase("05",1250,164,"Выделить элементы","#F6F9FC")
+  $usecase("06",1250,254,"Построить карту внимания","#F6F9FC")
+  $usecase("07",1250,364,"Оценить внимание\nпо элементам","#F6F9FC")
+  $usecase("08",1250,455,"Оценить аффордансы","#F6F9FC")
+  $usecase("09",1250,655,"Выявить потенциальные\nпроблемы","#F6F9FC")
+  $usecase("10",1250,548,"Сформировать рекомендации","#F6F9FC")
   $usecase("14",1250,755,"Сопоставить действия\nи сведения о функциях","#F6F9FC")
 
   U:topRight:n -> C01:w [dir=none]
@@ -160,7 +160,7 @@ digraph UC {
   $include("C03","C07",128,0,":w",76)
   $include("C03","C08",122,9,":w",76)
   $include("C03","C10",101,19,":w",76)
-  $include("C03","C09",64,27,"",76)
+  $include("C03","C09",64,27,":w",65)
   $include("C20","C10",112,-15,"",42)
   $include("C20","C09",128,2,"",42)
 

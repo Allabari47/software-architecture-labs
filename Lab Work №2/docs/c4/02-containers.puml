@@ -1,16 +1,20 @@
 @startuml
+' Экспорт PNG с точным размещением связей и подписей: python render_c4.py plantuml.jar
 !include <C4/C4_Container>
 UpdateRelStyle("#334155", "#58697C")
 skinparam dpi 132
+' Общая минимальная ширина выравнивает карточки в горизонтальных рядах.
+skinparam minClassWidth 200
 title Система анализа интерфейсов • Контейнеры (C4 L2)
 skinparam nodesep 30
-Person(user, "Пользователь анализа", "Дизайнер, владелец интерфейса\nили исследователь")
-Person(researcher, "Исследователь-разработчик", "SH-03. Готовит данные, модели и правила")
+Person(designer, "UX/UI-дизайнер или аналитик", "SH-01. Проверяет интерфейс по скриншоту")
+Person_Ext(owner, "Владелец\nинтерфейса", "SH-02. Анализирует свой интерфейс")
+Person(researcher, "Исследователь-\nразработчик", "SH-03. Готовит данные, модели и правила")
 System_Boundary(system, "Система анализа интерфейсов") {
   Container(web, "Веб-интерфейс", "SPA / React", "Загрузка скриншота и просмотр отчёта")
   Container(backend, "Бэкенд", "API / FastAPI", "Сессии, очередь задач и рекомендации")
   Container(ml, "ML-сервис", "API / FastAPI, PyTorch", "Рамки, карта внимания и оценки действий")
-  ContainerDb(db, "База анализов и правил", "База данных / PostgreSQL", "Задачи, привязки, отчёты и версии")
+  ContainerDb(db, "База анализов и правил", "База данных /\nPostgreSQL", "Задачи, привязки, отчёты и версии")
   ContainerDb(archive, "Архив моделей и данных", "Файловое хранилище / Docker volume", "Версии датасетов, моделей и протоколов")
   Container(train, "Подготовка моделей", "CLI / Python, PyTorch", "Обучение, итоговая оценка и проверка правил")
 }
@@ -20,6 +24,16 @@ Rel_D(backend, db, "Пишет задачи и отчёты,\nчитает вы�
 Rel_D(ml, archive, "Читает выпуск", "ФС, чтение")
 Rel_U(train, db, "Публикует выпуски моделей\nи версии правил", "SQL/TCP")
 Rel_U(train, archive, "Читает наборы, сохраняет\nвеса и протоколы", "ФС, чтение и запись")
-Rel_D(user, web, "Запускает анализ,\nпросматривает отчёт", "HTTPS")
-Rel_U(researcher, train, "Готовит выпуск и правила", "CLI")
+Rel_D(designer, web, "Загружает скриншот,\nизучает отчёт", "HTTPS")
+Rel_D(owner, web, "Запускает свой анализ,\nописывает функции", "HTTPS")
+Rel_U(researcher, train, "Готовит выпуск\nи правила", "CLI")
+Rel_U(researcher, web, "Анализирует\nскриншот", "HTTPS")
+' Невидимые связи оставляют место слева для линии к веб-интерфейсу.
+Lay_D(designer, researcher)
+Lay_D(train, researcher)
+Lay_D(archive, researcher)
+Lay_D(ml, train)
+' Повтор связей удерживает исследователя под блоком подготовки моделей.
+Lay_D(train, researcher)
+Lay_D(archive, researcher)
 @enduml
