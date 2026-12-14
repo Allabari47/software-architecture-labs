@@ -1,0 +1,86 @@
+{
+  "frames": [
+    {
+      "id": "email",
+      "bbox": [
+        40,
+        96,
+        435,
+        135
+      ],
+      "attention": 0.648486802,
+      "group": "field",
+      "status": "defined",
+      "actions": [
+        "click",
+        "input"
+      ],
+      "scores": {
+        "click": 0.86,
+        "input": 0.96,
+        "scroll": 0.03,
+        "drag": 0.04
+      }
+    },
+    {
+      "id": "save",
+      "bbox": [
+        295,
+        158,
+        435,
+        196
+      ],
+      "attention": 0.006571333,
+      "group": "primary",
+      "status": "none",
+      "actions": [],
+      "scores": {
+        "click": 0.12,
+        "input": 0.03,
+        "scroll": 0.02,
+        "drag": 0.03
+      }
+    }
+  ],
+  "descriptions": [
+    {
+      "id": "d-email",
+      "bbox": [
+        38,
+        90,
+        438,
+        137
+      ],
+      "text": "Ввод адреса электронной почты",
+      "actions": [
+        "input"
+      ],
+      "source": "фрагмент DOM",
+      "behavior": "не проверено",
+      "verification": null,
+      "complete": false,
+      "important": null
+    },
+    {
+      "id": "d-save",
+      "bbox": [
+        290,
+        153,
+        440,
+        200
+      ],
+      "text": "Сохранить изменения профиля",
+      "actions": [
+        "click"
+      ],
+      "source": "описание пользователя",
+      "behavior": "проверено пользователем",
+      "verification": {
+        "method": "ручное нажатие",
+        "conditions": "учебный пример, веб-форма"
+      },
+      "complete": true,
+      "important": true
+    }
+  ]
+}

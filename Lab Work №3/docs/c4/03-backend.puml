@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Component>
+skinparam nodesep 30
+skinparam ranksep 40
+' Единая ширина карточек контейнеров и компонентов.
+skinparam minClassWidth 229
+skinparam wrapWidth 250
+skinparam ArrowFontSize 15
+AddElementTag("UC-20", $bgColor="#116460", $fontColor="#FFFFFF", $borderColor="#073F40", $borderThickness="3")
+hide <<UC-20>> stereotype
+UpdateRelStyle("#334155", "#58697C")
+skinparam dpi 132
+title Бэкенд • Компоненты (C4 L3)
+caption ЛР № 3 • Зелёным выделены участники UC-20. Внутри них указаны только функции учебного среза.
+Container(web, "Веб-интерфейс", "SPA / React", "Загрузка скриншота\nи просмотр отчёта")
+Container(ml, "ML-сервис", "API / FastAPI, PyTorch", "Рамки, карта внимания\nи оценки действий")
+' Прозрачный отступ уравнивает полную высоту цилиндра и прямоугольных карточек.
+sprite $storageGap [1x1/4] {
+0
+}
+ContainerDb(db, "База анализов и правил", "PostgreSQL", "Задачи, отчёты и правила\n<$storageGap*14.1>")
+Container_Boundary(backend, "Бэкенд • FastAPI / Python") {
+  Component(api, "[1] Контроллер анализа", "FastAPI", "HTTP, сессии и отчёт\nFR-11, 12, 20", $tags="UC-20")
+  Component(service, "[2] Сервис анализа", "Python", "Проверка пары и доступа\nFR-11, 20", $tags="UC-20")
+  Component(publisher, "[3] Публикатор заданий", "Python", "Постановка на пересчёт\nFR-20", $tags="UC-20")
+  Component(worker, "[5] Обработчик заданий", "Python / asyncio", "Пересчёт по прогнозу\nFR-09, 10, 14, 20", $tags="UC-20")
+  Component(rules, "[6] Правила рекомендаций", "Python", "Сопоставление и правила\nFR-09, 10, 14", $tags="UC-20")
+  Component(repo, "[4] Репозиторий анализов", "psycopg", "Задачи, привязки, отчёты\nFR-11, 12, 20", $tags="UC-20")
+  Component(client, "Клиент ML-сервиса", "HTTPX", "Интеграция для FR-05–08\nПроверка ответа")
+}
+Rel_R(web, api, "Подтверждает рамку,\nчитает статус и отчёт", "HTTPS/REST")
+Rel_D(api, service, "Передаёт запрос и сессию", "Вызов Python")
+Rel_R(service, publisher, "Ставит задание", "Вызов Python")
+Rel_D(service, repo, "Проверяет доступ и пару,\nчитает статус и отчёт", "Вызов Python")
+Rel_D(publisher, repo, "Записывает задачу", "Вызов Python")
+Rel_U(worker, repo, "Читает задачу, выпуск\nи версию правил,\nсохраняет итог", "Вызов Python")
+Rel_L(worker, rules, "Проверяет правила", "Вызов Python")
+Rel_D(worker, client, "Запрашивает прогноз\nпри первичном анализе", "Вызов Python")
+Rel_D(client, ml, "Запрос прогноза", "HTTP/REST")
+Rel_U(repo, db, "Хранит данные", "SQL/TCP")
+@enduml

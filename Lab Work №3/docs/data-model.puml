@@ -1,0 +1,91 @@
+@startuml
+title Данные повторной проверки
+hide circle
+hide methods
+skinparam shadowing false
+skinparam dpi 125
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 13
+skinparam linetype ortho
+skinparam nodesep 58
+skinparam ranksep 57
+skinparam class {
+  BackgroundColor #F8FBFC
+  BorderColor #426274
+  HeaderBackgroundColor #D4EAE8
+  FontColor #19394A
+}
+skinparam ArrowColor #365666
+
+entity "rule_set" as rules {
+  * version : TEXT <<PK>>
+  --
+  * thresholds : TEXT
+}
+entity "analysis" as analysis {
+  * id : TEXT <<PK>>
+  --
+  * owner_hash : TEXT
+  * expires_at : BIGINT
+  * rule_version : TEXT <<FK>>
+  * header : TEXT
+}
+entity "frame" as frame {
+  * analysis_id : TEXT <<PK, FK>>
+  * id : TEXT <<PK>>
+  --
+  * prediction : TEXT
+}
+entity "description" as description {
+  * analysis_id : TEXT <<PK, FK>>
+  * id : TEXT <<PK>>
+  --
+  * details : TEXT
+}
+entity "report_revision" as revision {
+  * analysis_id : TEXT <<PK, FK>>
+  * number : INTEGER <<PK>>
+  --
+  * body : TEXT
+}
+entity "recheck_job" as job {
+  * id : TEXT <<PK, U1>>
+  --
+  * analysis_id : TEXT <<FK, U1, U2, U3>>
+  * base_revision : INTEGER <<FK, U3>>
+    result_revision : INTEGER <<FK, U2>>
+  * state : TEXT
+  * attempt : INTEGER
+  * created_at : BIGINT
+    started_at : BIGINT
+    error : TEXT
+}
+entity "binding" as binding {
+  * job_id : TEXT <<PK, FK>>
+  * description_id : TEXT <<PK, FK>>
+  * frame_id : TEXT <<PK, FK>>
+  --
+  * analysis_id : TEXT <<FK>>
+  * confirmed_by : TEXT
+  * confirmed_at : BIGINT
+}
+
+rules ||-right-o{ analysis
+analysis ||-down-|{ revision
+analysis ||-down-o{ frame
+analysis ||-right-o{ description
+analysis ||-down-o{ job
+revision ||-down-o{ job : основа
+revision |o--o| job : итог
+job ||-right-|{ binding
+frame ||-down-o{ binding
+description ||-down-o{ binding
+
+legend bottom
+  * — обязательное поле. Без * — допускает NULL.
+  PK — первичный ключ (все отмеченные поля вместе). FK — внешний ключ или его часть.
+  U1, U2 — уникальные сочетания полей. U3 — уникальность только для queued / running.
+  Поля без PK/U могут повторяться. Кружок — ноль, черта — один, «лапка» — много.
+  Минимум одну редакцию у анализа и одну привязку у задания обеспечивает код приложения.
+endlegend
+@enduml

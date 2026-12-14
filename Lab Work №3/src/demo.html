@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подтверждение рамки · ЛР № 3</title>
+<style>
+*{box-sizing:border-box}body{margin:32px auto;max-width:960px;padding:0 20px 28px;color:#17374a;font:16px/1.5 system-ui,sans-serif}
+h1,h2{line-height:1.2}h2{font-size:1.18rem}button,select{font:inherit;padding:6px 10px}button{cursor:pointer}button:disabled{cursor:default}
+#views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:18px}.picture{position:relative}.picture img,#map{width:100%;display:block}
+.box{position:absolute;background:transparent;border:2px dashed #006a8c;border-radius:3px}.box[aria-pressed=true]{border:3px solid #a54500}
+#message{min-height:1.5em}select{max-width:100%}button,select{margin:2px}button.box{margin:0}
+.results{overflow-x:auto}td[rowspan]{width:21%}td:nth-last-child(3){width:23%}
+td[rowspan] strong{display:block;margin-bottom:.3em}
+.evidence{display:block;color:#185752;margin-top:.35em;font-size:.95em}
+li+li{margin-top:.45em}
+table{min-width:740px;border-collapse:collapse;width:100%;text-align:left}td,th{padding:6px 8px;border-bottom:1px solid #d2dce2;vertical-align:top}
+</style>
+<h1>Подтверждение рамки</h1>
+<p>Откройте учебный анализ с готовым прогнозом. Выберите описание и укажите соответствующую рамку на скриншоте.</p>
+<button id="start">Открыть учебный анализ</button>
+<p id="message" role="status" aria-live="polite"></p>
+<main hidden id="main">
+<h2 id="revision"></h2>
+<p id="expires"></p>
+<div id="views">
+<section><h2>Скриншот и рамки</h2><div id="picture" class="picture"><img id="screen" alt="Учебная форма настроек профиля"></div></section>
+<section><h2>Прогнозная карта внимания</h2><img id="map" alt="Светлые участки получили большую долю внимания"></section>
+</div>
+<p><label>Описание области <select id="description"></select></label></p>
+<p id="chosen" aria-live="polite"></p>
+<button id="confirm" disabled>Подтвердить</button><button id="move" hidden>Перенести привязку</button><button id="skip">Пропустить</button>
+<button id="refresh">Обновить отчёт</button><button id="save">Скачать JSON</button>
+<h2>Результаты проверок</h2>
+<p>Подтверждая рамку, Вы указываете, к какому элементу относится описание. Правило R-02 отдельно сравнивает действия из описания с учебным прогнозом.</p>
+<div class="results" role="region" aria-label="Результаты проверок" tabindex="0"><table><thead><tr><th>Элемент и описание</th><th>Что проверялось</th><th>Результат</th><th>Основание</th></tr></thead><tbody id="checks"></tbody></table></div>
+<h2>Рекомендации</h2><ul id="advice"></ul>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const frameNames = new Map([["email", "Поле электронной почты"], ["save", "Кнопка «Сохранить»"]]);
+const ruleNames = new Map([["R-01", "Заметность важного элемента"], ["R-02", "Соответствие воспринимаемых действий описанию"]]);
+const frameName = id => frameNames.get(id) ?? id;
+const ruleName = id => ruleNames.has(id) ? ruleNames.get(id) + " (" + id + ")" : id;
+const actionNames = new Map([["click","нажатие"], ["input","ввод текста"], ["scroll","прокрутка"], ["drag","перетаскивание"]]);
+const number = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 5});
+function explain(check) {
+  const e = check.evidence;
+  if (!check.description_id || !e) return "";
+  if (check.rule === "R-01") {
+    const importance = e.important == null ? "Значимость не указана" : e.important ? "Элемент отмечен как значимый" : "Элемент не отмечен как значимый";
+    const threshold = e.threshold == null ? "порог не задан" : "порог группы " + number.format(e.threshold);
+    return importance + ". Доля внимания " + number.format(e.attention) + ", " + threshold + ".";
+  }
+  if (check.rule !== "R-02") return "";
+  if (e.prediction_status === "unclear") return "Недостаточно данных для сравнения.";
+  const parts = [];
+  if (e.prediction_status === "none") parts.push("Прогноз пуст (none).");
+  for (const [key,label] of [["common","В описании и прогнозе"], ["missing","Только в описании"],
+                             ["extra","Только в прогнозе"], ["unspecified","В неполном описании не уточнено"]]) {
+    if (e[key]?.length) parts.push(label + " — " + e[key].map(id => actionNames.get(id) ?? id).join(", ") + ".");
+  }
+  return parts.join(" ");
+}
+
+let analysis, report, frameId;
+let busy = false;
+async function request(path, options={}) {
+  const response = await fetch(path, {cache:"no-store", ...options});
+  const body = await response.json();
+  if (!response.ok) {
+    if (response.status === 404) {
+      remember(null);
+      el("main").hidden = true;
+      report = null;
+      throw new Error("Анализ недоступен в этой сессии. Откройте новый учебный анализ.");
+    }
+    throw new Error(typeof body.detail === "string" ? body.detail : "Проверьте поля запроса.");
+  }
+  return body;
+}
+function linkedFrames() {
+  return (report?.bindings ?? []).filter(pair => pair.description_id === el("description").value)
+                                 .map(pair => pair.frame_id);
+}
+function updateControls() {
+  for (const id of ["start", "description", "skip", "refresh", "save"]) el(id).disabled = busy;
+  for (const box of el("picture").querySelectorAll("button")) {
+    box.disabled = busy;
+    box.setAttribute("aria-pressed", String(box.value === frameId));
+  }
+  const linked = linkedFrames();
+  el("confirm").disabled = busy || !frameId || linked.includes(frameId);
+  el("confirm").textContent = linked.length && frameId && !linked.includes(frameId) ? "Добавить привязку" : "Подтвердить";
+  el("move").hidden = !frameId || !linked.some(id => id !== frameId);
+  el("move").disabled = busy || el("move").hidden;
+  el("move").textContent = linked.length > 1 ? "Оставить только на выбранной рамке" : "Перенести привязку";
+}
+function choose(id) {
+  frameId = id;
+  const linked = linkedFrames();
+  let note = linked.length ? "Подтверждённые рамки: " + linked.map(frameName).join(", ") + ". " : "Описание ещё не привязано. ";
+  if (!id) note += "Выберите рамку на скриншоте.";
+  else if (linked.includes(id)) note += "Выбранная рамка уже подтверждена.";
+  else if (linked.length) note += "Выбрана рамка: " + frameName(id) + ". При добавлении прежние привязки сохранятся.";
+  else note += "Выбрана рамка: " + frameName(id) + ".";
+  el("chosen").textContent = note;
+  updateControls();
+}
+function render(data) {
+  const selected = report?.analysis_id === data.analysis_id ? el("description").value : null;
+  const selectedFrame = report?.analysis_id === data.analysis_id && data.frames.some(f => f.id === frameId) ? frameId : null;
+  report=data;
+  el("main").hidden=false;
+  el("revision").textContent="Редакция " + data.revision + " · " + data.rule_version;
+  el("expires").textContent="Доступ до " + new Date(data.expires_at*1000).toLocaleTimeString("ru-RU");
+  el("screen").src=data.image; el("map").src=data.attention_map;
+  el("description").replaceChildren();
+  for (const d of data.descriptions) el("description").add(new Option(d.text, d.id));
+  const important = data.descriptions.find(d => d.important === true);
+  if (selected && data.descriptions.some(d => d.id === selected)) el("description").value = selected;
+  else if (data.revision === 1 && important) el("description").value = important.id;
+  for (const old of el("picture").querySelectorAll("button")) old.remove();
+  for (const f of data.frames) {
+    const box=document.createElement("button"), [x,y,x2,y2]=f.bbox, [w,h]=data.size;
+    box.className="box"; box.value=f.id; box.title=frameName(f.id); box.setAttribute("aria-label",box.title);
+    Object.assign(box.style,{left:x/w*100+"%",top:y/h*100+"%",width:(x2-x)/w*100+"%",height:(y2-y)/h*100+"%"});
+    box.onclick=()=>choose(f.id); el("picture").append(box);
+  }
+  el("checks").replaceChildren();
+  const descriptions = new Map(data.descriptions.map(d => [d.id, d.text]));
+  let previousCheck, elementCell;
+  for (const c of data.checks) {
+    const row=el("checks").insertRow();
+    if (previousCheck && previousCheck.frame_id === c.frame_id && previousCheck.description_id === c.description_id) {
+      elementCell.rowSpan += 1;
+    } else {
+      elementCell = row.insertCell();
+      elementCell.rowSpan = 1;
+      const name = document.createElement("strong");
+      name.textContent = frameName(c.frame_id);
+      elementCell.append(name);
+      const description = descriptions.get(c.description_id);
+      if (description) elementCell.append("«" + description + "»");
+    }
+    const ruleCell = row.insertCell();
+    ruleCell.textContent = ruleNames.get(c.rule) ?? c.rule;
+    if (ruleNames.has(c.rule)) ruleCell.append(document.createElement("br"), "(" + c.rule + ")");
+    row.insertCell().textContent = c.state;
+    const basis = row.insertCell();
+    basis.textContent = c.reason;
+    const details = explain(c);
+    if (details) {
+      const evidence = document.createElement("span");
+      evidence.className = "evidence";
+      evidence.textContent = details;
+      basis.append(evidence);
+    }
+    previousCheck = c;
+  }
+  el("advice").replaceChildren();
+  const advice = data.recommendations.map(r => {
+    const description = descriptions.get(r.description_id);
+    const target = frameName(r.frame_id) + (description ? " · «" + description + "»" : "");
+    return target + " · " + ruleName(r.rule) + ". " + r.text;
+  });
+  if (!advice.length) advice.push("Рекомендаций пока нет. Основания указаны в таблице выше.");
+  for (const text of advice) {
+    const li=document.createElement("li");li.textContent=text;el("advice").append(li);
+  }
+  choose(selectedFrame);
+}
+async function refresh() { render(await request("/analyses/"+analysis+"/report")); }
+function on(id, action) {
+  el(id).onclick=async()=>{try {await action();} catch(error) {el("message").textContent=error.message;}};
+}
+// Вкладка хранит только ID. Право доступа при каждом запросе проверяет сервер.
+const sessionKey = "lab3.analysis";
+function remember(id, jobId=null) {
+  try {
+    if (id) sessionStorage.setItem(sessionKey, JSON.stringify({id, jobId}));
+    else sessionStorage.removeItem(sessionKey);
+  } catch { /* При запрете хранилища демо доступно до обновления страницы. */ }
+}
+async function runRequest(action) {
+  if (busy) return;
+  busy = true;
+  updateControls();
+  try { await action(); }
+  catch (error) { el("message").textContent = error.message; }
+  finally { busy = false; updateControls(); }
+}
+function onRequest(id, action) {
+  el(id).onclick = () => runRequest(action);
+}
+el("description").onchange = () => { choose(frameId); el("message").textContent = ""; };
+onRequest("start",async()=>{
+  analysis = (await request("/demo", {method:"POST"})).analysis_id;
+  remember(analysis);
+  el("main").hidden = true;
+  report = null;
+  await refresh();
+  el("message").textContent = "Открыта первая редакция.";
+});
+on("skip",()=>{choose(null);el("message").textContent="Привязка пропущена. Редакция "+report.revision+" доступна.";});
+onRequest("refresh",async()=>{await refresh();el("message").textContent="Загружена последняя редакция.";});
+async function confirmBinding(replaceExisting) {
+  if (!frameId) return;
+  const id = analysis;
+  const payload = {revision: report.revision, description_id: el("description").value,
+                   frame_id: frameId, replace_existing: replaceExisting};
+  if (replaceExisting) {
+    const removed = linkedFrames().filter(frame => frame !== frameId);
+    if (!removed.length) return;
+    const description = el("description").selectedOptions[0].text;
+    const question = ["Оставить описание «" + description + "» только на выбранной рамке?",
+                      "Снять с: " + removed.map(frameName).join(", "), "Оставить на: " + frameName(frameId)].join("\n");
+    if (!window.confirm(question)) {
+      el("message").textContent = "Перенос отменён. Доступна редакция " + report.revision + ".";
+      return;
+    }
+  } else if (linkedFrames().includes(frameId)) return;
+  const job=await request("/analyses/"+id+"/bindings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  if (job.state === "done") {
+    await refresh();
+    el("message").textContent = "Эта привязка уже сохранена в редакции " + report.revision + ".";
+    return;
+  }
+  remember(id, job.job_id);
+  await waitForJob(id, job.job_id);
+}
+async function waitForJob(id, jobId) {
+  el("message").textContent="Задание принято. Выполняется пересчёт.";
+  while (id===analysis) {
+    const status=await request("/analyses/"+id+"/jobs/"+jobId);
+    if (id!==analysis) return;
+    if (status.state==="failed") {
+      remember(id);
+      throw new Error(status.error);
+    }
+    if (status.state==="done") {
+      await refresh();
+      remember(id);
+      el("message").textContent="Пересчёт завершён.";
+      return;
+    }
+    await new Promise(resolve=>setTimeout(resolve,350));
+  }
+}
+onRequest("confirm", () => confirmBinding(false));
+onRequest("move", () => confirmBinding(true));
+on("save",()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="analysis-r"+report.revision+".json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+async function restore() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(sessionKey)); }
+  catch { return; }
+  if (!saved?.id) return;
+  analysis = saved.id;
+  await refresh();
+  if (saved.jobId) await waitForJob(analysis, saved.jobId);
+  else el("message").textContent = "Восстановлен учебный анализ. Загружена последняя редакция.";
+}
+runRequest(restore);
+</script></html>
