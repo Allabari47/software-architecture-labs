@@ -1,5 +1,4 @@
 @startuml
-' Экспорт PNG с точным размещением связей и подписей: python render_c4.py plantuml.jar
 !include <C4/C4_Component>
 UpdateRelStyle("#334155", "#58697C")
 skinparam dpi 132

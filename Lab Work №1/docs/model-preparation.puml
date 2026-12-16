@@ -43,10 +43,10 @@ digraph ModelPreparation {
     $id##Head [pos="$iconX,-$headY!", shape=circle, fixedsize=true, width=0.195, height=0.195, label="", color="#31516B", penwidth=1.2]
     $dotPoint($id+"Neck",$iconX,$neckY)
     $dotPoint($id+"Hip",$iconX,$hipY)
-    $dotPoint($id+"LHand",$iconX-14,$handY)
-    $dotPoint($id+"RHand",$iconX+14,$handY)
-    $dotPoint($id+"LFoot",$iconX-11,$footY)
-    $dotPoint($id+"RFoot",$iconX+11,$footY)
+    $dotPoint($id+"LHand",$iconX - 14,$handY)
+    $dotPoint($id+"RHand",$iconX + 14,$handY)
+    $dotPoint($id+"LFoot",$iconX - 11,$footY)
+    $dotPoint($id+"RFoot",$iconX + 11,$footY)
     $id##Neck -> $id##Hip [dir=none, color="#31516B"]
     $id##LHand -> $id##RHand [dir=none, color="#31516B"]
     $id##Hip -> $id##LFoot [dir=none, color="#31516B"]

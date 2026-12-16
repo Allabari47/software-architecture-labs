@@ -1,39 +1,65 @@
-@startuml
-' Экспорт PNG с точным размещением связей и подписей: python render_c4.py plantuml.jar
-!include <C4/C4_Container>
-UpdateRelStyle("#334155", "#58697C")
-skinparam dpi 132
-' Общая минимальная ширина выравнивает карточки в горизонтальных рядах.
-skinparam minClassWidth 200
-title Система анализа интерфейсов • Контейнеры (C4 L2)
-skinparam nodesep 30
-Person(designer, "UX/UI-дизайнер или аналитик", "SH-01. Проверяет интерфейс по скриншоту")
-Person_Ext(owner, "Владелец\nинтерфейса", "SH-02. Анализирует свой интерфейс")
-Person(researcher, "Исследователь-\nразработчик", "SH-03. Готовит данные, модели и правила")
-System_Boundary(system, "Система анализа интерфейсов") {
-  Container(web, "Веб-интерфейс", "SPA / React", "Загрузка скриншота и просмотр отчёта")
-  Container(backend, "Бэкенд", "API / FastAPI", "Сессии, очередь задач и рекомендации")
-  Container(ml, "ML-сервис", "API / FastAPI, PyTorch", "Рамки, карта внимания и оценки действий")
-  ContainerDb(db, "База анализов и правил", "База данных /\nPostgreSQL", "Задачи, привязки, отчёты и версии")
-  ContainerDb(archive, "Архив моделей и данных", "Файловое хранилище / Docker volume", "Версии датасетов, моделей и протоколов")
-  Container(train, "Подготовка моделей", "CLI / Python, PyTorch", "Обучение, итоговая оценка и проверка правил")
+@startdot
+digraph C4 {
+  // Координаты в пунктах. У стрелки pos задаёт конец (e), начало и кривую Безье.
+  graph [layout=nop2, splines=true, outputorder=edgesfirst, pad=0.12, dpi=138, bgcolor="white"]
+  node [fontname="DejaVu Sans", fontsize=13, fontcolor="#334155", shape=plain]
+  edge [fontname="DejaVu Sans", fontsize=11, fontcolor="#334155", color="#58697C", penwidth=1.2, arrowsize=0.85]
+
+  title [pos="582,-14!", label=<<B>Система анализа интерфейсов • Контейнеры (C4 L2)</B>>]
+  system [pos="640,-706!", shape=box, style=dashed, color="#666666", width=14.5, height=11.8, label=""]
+  heading [pos="640,-311!", label=<<B>Система анализа интерфейсов</B><BR/><FONT POINT-SIZE="11">[system]</FONT>>]
+
+  node [shape=box, width=3, fixedsize=true, style=filled, penwidth=1, fontcolor="white", color="#438DD5", fillcolor="#438DD5"]
+  !procedure $person($id,$x,$y,$type,$color,$title,$text)
+    $id [pos="$x,-$y!", height=2.5, color="$color", fillcolor="$color", label=<
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="2">
+        <TR><TD><FONT POINT-SIZE="11"><I>«$type»</I></FONT></TD></TR>
+        <TR><TD HEIGHT="45"></TD></TR>
+        <TR><TD><FONT POINT-SIZE="15"><B>$title</B></FONT></TD></TR>
+        <TR><TD HEIGHT="10"></TD></TR>
+        <TR><TD>$text</TD></TR>
+      </TABLE>>]
+    !$head = $y - 43
+    !$body = $y - 22
+    $id##Head [pos="$x,-$head!", shape=circle, width=0.25, height=0.25, fillcolor="white", color="white", label=""]
+    $id##Body [pos="$x,-$body!", style="rounded,filled", width=0.46, height=0.22, fillcolor="white", color="white", label=""]
+  !endprocedure
+  $person(designer,110,130,"person","#08427B","UX/UI-дизайнер или<BR/>аналитик","SH-01. Проверяет интерфейс<BR/>по скриншоту")
+  $person(owner,355,130,"external_person","#686868","Владелец<BR/>интерфейса","SH-02. Анализирует свой<BR/>интерфейс")
+  $person(researcher,835,1320,"person","#08427B","Исследователь-<BR/>разработчик","SH-03. Готовит данные,<BR/>модели и правила")
+
+  !procedure $container($id,$x,$y,$title,$tech,$text)
+    $id [pos="$x,-$y!", label=<
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="2">
+        <TR><TD><FONT POINT-SIZE="11"><I>«container»</I></FONT></TD></TR>
+        <TR><TD><FONT POINT-SIZE="15"><B>$title</B></FONT></TD></TR>
+        <TR><TD><FONT POINT-SIZE="11"><I>[$tech]</I></FONT></TD></TR>
+        <TR><TD HEIGHT="10"></TD></TR>
+        <TR><TD>$text</TD></TR>
+      </TABLE>>]
+  !endprocedure
+  node [height=2]
+  $container(web,250,450,"Веб-интерфейс","SPA / React","Загрузка скриншота и<BR/>просмотр отчёта")
+  $container(backend,640,450,"Бэкенд","API / FastAPI","Сессии, очередь задач и<BR/>рекомендации")
+  $container(ml,1030,450,"ML-сервис","API / FastAPI, PyTorch","Рамки, карта внимания и<BR/>оценки действий")
+  $container(train,835,1040,"Подготовка моделей","CLI / Python, PyTorch","Обучение, итоговая оценка<BR/>и проверка правил")
+  node [shape=cylinder, height=2.7]
+  $container(db,640,740,"База анализов и<BR/>правил","База данных / PostgreSQL","Задачи, привязки, отчёты и<BR/>версии")
+  $container(archive,1030,740,"Архив моделей и<BR/>данных","Файловое хранилище /<BR/>Docker volume","Версии датасетов, моделей<BR/>и протоколов")
+
+  !procedure $rel($from,$to,$path,$x,$y,$text,$protocol)
+    $from -> $to [pos="$path", lp="$x,-$y", label=<<B>$text</B><BR/><I>[$protocol]</I>>]
+  !endprocedure
+  $rel(designer,web,"e,201,-378 141,-220 153,-260 178,-334 197,-370",241,258,"Загружает скриншот,<BR/>изучает отчёт","HTTPS")
+  $rel(owner,web,"e,279,-378 335,-220 326,-261 302,-337 282,-370",428,258,"Запускает свой анализ,<BR/>описывает функции","HTTPS")
+  $rel(web,backend,"e,532,-450 358,-450 413,-450 468,-450 523,-450",445,410,"Подаёт задачу и<BR/>описания, подтверждает<BR/>рамку, читает статус<BR/>и отчёт","HTTPS/REST")
+  $rel(backend,ml,"e,922,-450 748,-450 803,-450 858,-450 913,-450",835,418,"Передаёт изображение,<BR/>тип, ID запроса<BR/>и выпуска","HTTP/REST")
+  $rel(backend,db,"e,640,-643 640,-522 640,-560 640,-596 640,-634",735,582,"Пишет задачи и отчёты,<BR/>читает выпуск и правила","SQL/TCP")
+  $rel(ml,archive,"e,1030,-643 1030,-522 1030,-560 1030,-596 1030,-634",966,582,"Читает выпуск","ФС, чтение")
+  // Из верхних углов блока подготовки моделей к центрам хранилищ.
+  $rel(train,db,"e,640,-837 727,-968 697,-930 643,-883 640,-846",765,889,"Публикует выпуски<BR/>моделей и версии<BR/>правил","SQL/TCP")
+  $rel(train,archive,"e,1030,-837 943,-968 973,-930 1027,-883 1030,-846",905,889,"Читает наборы,<BR/>сохраняет веса<BR/>и протоколы","ФС, чтение и запись")
+  $rel(researcher,train,"e,835,-1112 835,-1230 835,-1195 835,-1156 835,-1121",902,1174,"Готовит выпуск<BR/>и правила","CLI")
+  $rel(researcher,web,"e,250,-522 727,-1320 402,-1320 250,-850 250,-531",440,1054,"Анализирует<BR/>скриншот","HTTPS")
 }
-Rel_R(web, backend, "Подаёт задачу и описания,\nподтверждает рамку,\nчитает статус и отчёт", "HTTPS/REST")
-Rel_R(backend, ml, "Передаёт изображение, тип,\nID запроса и выпуска", "HTTP/REST")
-Rel_D(backend, db, "Пишет задачи и отчёты,\nчитает выпуск и правила", "SQL/TCP")
-Rel_D(ml, archive, "Читает выпуск", "ФС, чтение")
-Rel_U(train, db, "Публикует выпуски моделей\nи версии правил", "SQL/TCP")
-Rel_U(train, archive, "Читает наборы, сохраняет\nвеса и протоколы", "ФС, чтение и запись")
-Rel_D(designer, web, "Загружает скриншот,\nизучает отчёт", "HTTPS")
-Rel_D(owner, web, "Запускает свой анализ,\nописывает функции", "HTTPS")
-Rel_U(researcher, train, "Готовит выпуск\nи правила", "CLI")
-Rel_U(researcher, web, "Анализирует\nскриншот", "HTTPS")
-' Невидимые связи оставляют место слева для линии к веб-интерфейсу.
-Lay_D(designer, researcher)
-Lay_D(train, researcher)
-Lay_D(archive, researcher)
-Lay_D(ml, train)
-' Повтор связей удерживает исследователя под блоком подготовки моделей.
-Lay_D(train, researcher)
-Lay_D(archive, researcher)
-@enduml
+@enddot
