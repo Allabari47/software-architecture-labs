@@ -8,6 +8,9 @@ skinparam ParticipantPadding 4
 skinparam MaxMessageSize 170
 skinparam BoxPadding 5
 skinparam sequence {
+  ActorBorderColor #345568
+  ActorBackgroundColor #E6EEF7
+  ActorFontColor #153849
   ParticipantBackgroundColor #D4EAE8
   ParticipantBorderColor #426274
   ParticipantFontColor #153849
@@ -18,6 +21,7 @@ skinparam sequence {
 }
 hide footbox
 title UC-20. Подтверждение рамки • приём запроса
+actor "Пользователь\nанализа" as user
 participant "Веб-интерфейс" as web #E6EEF7
 participant "Контроллер\nанализа [1]" as api
 participant "Сервис\nанализа [2]" as svc
@@ -27,6 +31,13 @@ participant "Правила\nрекомендаций [6]" as rules
 participant "Репозиторий\nанализов [4]" as repo
 database "База анализов\nи правил" as db #E6EEF7
 
+user -> web : Выбирает описание\nи рамку
+web --> user : Выделенная рамка
+break Пользователь пропускает привязку
+  user -> web : «Пропустить»
+  web --> user : Выбор снят. Редакция\nне изменилась
+end
+user -> web : Подтверждает\nпривязку
 web -> api : POST /analyses/{id}/bindings\n(revision, description_id, frame_id, replace_existing; cookie)
 api -> svc : confirm(id, command, owner, now)
 group Транзакция подтверждения • с блокировкой анализа
@@ -39,6 +50,7 @@ break нет доступа к анализу
   api -> db : ROLLBACK
   db --> api : ROLLBACK выполнен
   api --> web : 404 • анализ недоступен
+  web --> user : Предложение открыть\nновый анализ
 end
 repo --> svc : доступ разрешён (None)
 svc -> repo : confirmation_state(id)
@@ -52,6 +64,7 @@ break редакция устарела или пересчёт уже идёт
   api -> db : ROLLBACK
   db --> api : ROLLBACK выполнен
   api --> web : 409 • обновите отчёт
+  web --> user : Предложение\nобновить отчёт
 end
 svc -> repo : has_pair(id, description_id, frame_id)
 repo -> db : execute(SELECT description JOIN frame,\nid, description_id, frame_id)
@@ -62,6 +75,7 @@ break рамка или описание не принадлежат анали�
   api -> db : ROLLBACK
   db --> api : ROLLBACK выполнен
   api --> web : 422 • исправьте выбор
+  web --> user : Сообщение\nо неверной паре
 end
 svc -> repo : unchanged_job(id, command)
 repo -> db : execute(SELECT recheck_job JOIN binding,\nid, revision, description_id)
@@ -90,6 +104,8 @@ else выбор меняет привязки
 end
 end
 newpage UC-20. Пересчёт принятого задания и чтение отчёта
+opt После 202 • новое задание
+web --> user : Задание принято.\nИдёт пересчёт
 par Обработчик после фиксации задания
 worker -> repo : claim(now)
 repo -> db : execute(SELECT SKIP LOCKED, now, now − 30)
@@ -118,7 +134,7 @@ repo -> db : execute(UPDATE failed,\nerror, job_id, attempt)
 db --> repo : ошибка записана для текущей попытки
 repo --> worker : None
 end
-else Опрос браузером после 202
+else Опрос браузером
 loop До статуса done или failed
 web -> api : GET /analyses/{id}/jobs/{job_id} (cookie)
 api -> svc : status(id, job_id, owner, now)
@@ -137,10 +153,11 @@ opt queued или running
 end
 end
 end
-break failed
-  web -> web : показать ошибку, сохранить прежний отчёт
 end
-group Чтение отчёта после done • в том числе при повторе с ответом 200
+break Статус задания — failed
+  web --> user : Причина ошибки\nи прежний отчёт
+end
+group Чтение отчёта после done • новое задание или повтор с ответом 200
 web -> api : GET /analyses/{id}/report (cookie)
 api -> svc : report(id, owner, now)
 svc -> repo : require_access(id, owner, now)
@@ -154,8 +171,11 @@ repo --> svc : отчёт
 svc --> api : отчёт
 api --> web : 200 • последняя редакция (JSON)
 web -> web : render(report)
-opt Пользователь нажал «Скачать JSON»
-  web -> web : JSON.stringify(report, null, 2)\nскачать analysis-r{revision}.json
+web --> user : Номер редакции,\nтаблица проверок\nи рекомендации
+opt Выгрузка отчёта
+  user -> web : «Скачать JSON»
+  web -> web : JSON.stringify(report, null, 2)
+  web --> user : Файл\nanalysis-r{revision}.json
 end
 end
 @enduml
